@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Finance Dashboard — Manage financial records, view analytics, and control user access with a premium dark-themed interface.">
+    <title>Finance Dashboard</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         LOGIN PAGE
+         ═══════════════════════════════════════════════════════ -->
+    <div id="loginPage" class="login-page">
+        <div class="login-container">
+            <div class="login-card">
+                <div class="login-logo">
+                    <div class="logo-icon">💰</div>
+                    <h1>Finance Dashboard</h1>
+                    <p>Sign in to manage your financial data</p>
+                </div>
+                <div id="loginAlert"></div>
+                <form id="loginForm" autocomplete="off">
+                    <div class="form-group">
+                        <label for="loginEmail">Email Address</label>
+                        <input type="email" id="loginEmail" class="form-input" placeholder="admin@finance.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword">Password</label>
+                        <input type="password" id="loginPassword" class="form-input" placeholder="Enter password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block btn-lg" id="loginBtn">
+                        Sign In
+                    </button>
+                </form>
+                <div style="margin-top:1.5rem; padding-top:1rem; border-top:1px solid var(--border-color);">
+                    <p style="font-size:0.75rem; color:var(--text-muted); text-align:center; margin-bottom:0.5rem;">Demo accounts</p>
+                    <div style="display:flex; gap:0.5rem; justify-content:center;">
+                        <button class="btn btn-outline btn-sm" onclick="fillDemo('admin@finance.com','admin123')">Admin</button>
+                        <button class="btn btn-outline btn-sm" onclick="fillDemo('analyst@finance.com','analyst123')">Analyst</button>
+                        <button class="btn btn-outline btn-sm" onclick="fillDemo('viewer@finance.com','viewer123')">Viewer</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         MAIN APP LAYOUT
+         ═══════════════════════════════════════════════════════ -->
+    <div id="appLayout" class="app-layout" style="display:none;">
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-brand">
+                    <div class="brand-icon">💰</div>
+                    <div>
+                        <h2>FinDash</h2>
+                        <span>Financial Analytics</span>
+                    </div>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">Menu</div>
+                    <div class="nav-item active" data-page="dashboard" onclick="navigateTo('dashboard')">
+                        <span class="nav-icon">📊</span> Dashboard
+                    </div>
+                    <div class="nav-item" data-page="records" onclick="navigateTo('records')" id="navRecords" style="display:none;">
+                        <span class="nav-icon">📋</span> Records
+                    </div>
+                    <div class="nav-item" data-page="users" onclick="navigateTo('users')" id="navUsers" style="display:none;">
+                        <span class="nav-icon">👥</span> Users
+                    </div>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Account</div>
+                    <div class="nav-item" data-page="profile" onclick="navigateTo('profile')">
+                        <span class="nav-icon">⚙️</span> Profile
+                    </div>
+                </div>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <div class="user-avatar" id="userAvatar">A</div>
+                    <div class="user-info">
+                        <div class="user-name" id="userName">Admin</div>
+                        <div class="user-role" id="userRole">admin</div>
+                    </div>
+                    <button class="btn-logout" onclick="logout()" title="Sign out">🚪</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <!-- ═══════════ DASHBOARD PAGE ═══════════ -->
+            <div id="pageDashboard" class="page active">
+                <div class="page-header">
+                    <div class="page-title">
+                        <h1>Dashboard</h1>
+                        <p>Financial overview and analytics</p>
+                    </div>
+                    <div class="page-actions">
+                        <button class="btn btn-outline btn-sm" onclick="loadDashboard()">↻ Refresh</button>
+                    </div>
+                </div>
+                <div class="page-body">
+                    <!-- Stats row -->
+                    <div class="stats-grid" id="statsGrid">
+                        <div class="stat-card income">
+                            <div class="stat-header">
+                                <div class="stat-icon">📈</div>
+                                <span class="stat-label">Total Income</span>
+                            </div>
+                            <div class="stat-value" id="statIncome">$0</div>
+                        </div>
+                        <div class="stat-card expense">
+                            <div class="stat-header">
+                                <div class="stat-icon">📉</div>
+                                <span class="stat-label">Total Expenses</span>
+                            </div>
+                            <div class="stat-value" id="statExpenses">$0</div>
+                        </div>
+                        <div class="stat-card balance">
+                            <div class="stat-header">
+                                <div class="stat-icon">💎</div>
+                                <span class="stat-label">Net Balance</span>
+                            </div>
+                            <div class="stat-value" id="statBalance">$0</div>
+                        </div>
+                        <div class="stat-card count">
+                            <div class="stat-header">
+                                <div class="stat-icon">📝</div>
+                                <span class="stat-label">Total Records</span>
+                            </div>
+                            <div class="stat-value" id="statCount">0</div>
+                        </div>
+                    </div>
+
+                    <!-- Charts -->
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <div class="chart-card-header">
+                                <h3>Monthly Trends</h3>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="trendChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-card-header">
+                                <h3>Category Breakdown</h3>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="categoryChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity -->
+                    <div class="activity-card">
+                        <div class="activity-card-header">
+                            <h3>Recent Activity</h3>
+                        </div>
+                        <div style="overflow-x:auto;">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Category</th>
+                                        <th>Type</th>
+                                        <th>Amount</th>
+                                        <th>Description</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recentActivityBody">
+                                    <tr><td colspan="5" class="empty-state"><p>Loading...</p></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══════════ RECORDS PAGE ═══════════ -->
+            <div id="pageRecords" class="page">
+                <div class="page-header">
+                    <div class="page-title">
+                        <h1>Financial Records</h1>
+                        <p>Manage income and expense entries</p>
+                    </div>
+                    <div class="page-actions" id="recordsActions">
+                        <button class="btn btn-primary btn-sm" onclick="openRecordModal()" id="btnNewRecord" style="display:none;">+ New Record</button>
+                    </div>
+                </div>
+                <div class="page-body">
+                    <div class="filters-bar">
+                        <div class="filter-group">
+                            <label>Type</label>
+                            <select class="form-select" id="filterType" onchange="loadRecords()">
+                                <option value="">All</option>
+                                <option value="income">Income</option>
+                                <option value="expense">Expense</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Category</label>
+                            <input class="filter-input" id="filterCategory" placeholder="Search..." oninput="debounceLoadRecords()">
+                        </div>
+                        <div class="filter-group">
+                            <label>From</label>
+                            <input type="date" class="filter-input" id="filterStartDate" onchange="loadRecords()">
+                        </div>
+                        <div class="filter-group">
+                            <label>To</label>
+                            <input type="date" class="filter-input" id="filterEndDate" onchange="loadRecords()">
+                        </div>
+                        <div class="filter-group">
+                            <label>Search</label>
+                            <input class="filter-input" id="filterSearch" placeholder="Description..." oninput="debounceLoadRecords()">
+                        </div>
+                        <button class="btn btn-outline btn-sm" onclick="clearFilters()">Clear</button>
+                    </div>
+                    <div class="activity-card">
+                        <div style="overflow-x:auto;">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Date</th>
+                                        <th>Category</th>
+                                        <th>Type</th>
+                                        <th>Amount</th>
+                                        <th>Description</th>
+                                        <th id="thRecordActions" style="display:none;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recordsBody">
+                                    <tr><td colspan="7" class="empty-state"><p>Loading...</p></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="pagination-bar">
+                            <div class="pagination-info" id="paginationInfo">Showing 0 records</div>
+                            <div class="pagination-controls" id="paginationControls"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══════════ USERS PAGE ═══════════ -->
+            <div id="pageUsers" class="page">
+                <div class="page-header">
+                    <div class="page-title">
+                        <h1>User Management</h1>
+                        <p>Manage user accounts and roles</p>
+                    </div>
+                    <div class="page-actions">
+                        <button class="btn btn-primary btn-sm" onclick="openUserModal()">+ New User</button>
+                    </div>
+                </div>
+                <div class="page-body">
+                    <div class="activity-card">
+                        <div style="overflow-x:auto;">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>User</th>
+                                        <th>Email</th>
+                                        <th>Role</th>
+                                        <th>Status</th>
+                                        <th>Created</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="usersBody">
+                                    <tr><td colspan="6" class="empty-state"><p>Loading...</p></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══════════ PROFILE PAGE ═══════════ -->
+            <div id="pageProfile" class="page">
+                <div class="page-header">
+                    <div class="page-title">
+                        <h1>Profile</h1>
+                        <p>Your account details</p>
+                    </div>
+                </div>
+                <div class="page-body">
+                    <div class="charts-grid" style="grid-template-columns: 1fr 1fr;">
+                        <div class="chart-card">
+                            <div class="chart-card-header"><h3>Account Info</h3></div>
+                            <div id="profileInfo" style="padding: 0.5rem;">
+                                <p style="color:var(--text-muted)">Loading...</p>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-card-header"><h3>Change Password</h3></div>
+                            <form id="passwordForm" style="padding: 0.5rem;">
+                                <div class="form-group">
+                                    <label>Current Password</label>
+                                    <input type="password" class="form-input" id="currentPassword" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>New Password</label>
+                                    <input type="password" class="form-input" id="newPassword" required minlength="8">
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-sm">Update Password</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         RECORD MODAL
+         ═══════════════════════════════════════════════════════ -->
+    <div class="modal-overlay hidden" id="recordModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="recordModalTitle">New Record</h3>
+                <button class="modal-close" onclick="closeRecordModal()">&times;</button>
+            </div>
+            <form id="recordForm">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Amount ($)</label>
+                        <input type="number" step="0.01" min="0.01" class="form-input" id="recordAmount" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Type</label>
+                        <select class="form-select" id="recordType" style="width:100%" required>
+                            <option value="income">Income</option>
+                            <option value="expense">Expense</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Category</label>
+                        <input type="text" class="form-input" id="recordCategory" required placeholder="e.g. Salary, Rent">
+                    </div>
+                    <div class="form-group">
+                        <label>Date</label>
+                        <input type="date" class="form-input" id="recordDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Description (optional)</label>
+                        <input type="text" class="form-input" id="recordDescription" placeholder="Notes about this entry">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="closeRecordModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="recordSubmitBtn">Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         USER MODAL
+         ═══════════════════════════════════════════════════════ -->
+    <div class="modal-overlay hidden" id="userModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="userModalTitle">New User</h3>
+                <button class="modal-close" onclick="closeUserModal()">&times;</button>
+            </div>
+            <form id="userForm">
+                <div class="modal-body">
+                    <div id="userFormFields"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="closeUserModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="userSubmitBtn">Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
